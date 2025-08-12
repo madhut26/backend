@@ -1,0 +1,40 @@
+const express = require('express');
+const mysql = require('mysql2');
+const AWS = require('aws-sdk');
+const app = express();
+const port = 8080;
+
+// ✅ Use the correct region for your secret
+const secretsManager = new AWS.SecretsManager({ region: 'us-east-1' });
+
+let db;
+
+secretsManager.getSecretValue({ SecretId: 'my-rds-secret' }, (err, data) => {
+  if (err) throw err;
+
+  const secret = JSON.parse(data.SecretString);
+  console.log(secret);
+
+  db = mysql.createConnection({
+    host: 'mydb.ck3wyssk8hfn.us-east-1.rds.amazonaws.com',
+    user: Madhu,       // ✅ pulled from secret
+    password: StrongPasswordHere,   // ✅ pulled from secret
+    database: 'testdb'
+  });
+
+  db.connect(err => {
+    if (err) throw err;
+    console.log("Connected to DB!");
+  });
+});
+
+app.get('/data', (req, res) => {
+  db.query('SELECT * FROM users', (err, result) => {
+    if (err) res.status(500).send("DB error");
+    else res.json(result);
+  });
+});
+
+app.listen(port, () => {
+  console.log(`Backend running on port ${port}`);
+});
